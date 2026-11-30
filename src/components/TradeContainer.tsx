@@ -56,7 +56,7 @@ interface state {
   selectionCardList: Array<any>;
 
   tradeStatus: string;
-  filteredTradeList: Array<any>;
+  filteredTradeList: Record<string, any[]>;
   tradeMessages: any;
   activeTradeID: any;
   messageText: string;
@@ -92,7 +92,7 @@ class TradeContainer extends React.Component<props, state> {
       otherChunkList: [],
       selectionCardList: [],
 
-      filteredTradeList: [],
+      filteredTradeList: {},
       tradeStatus: "PENDING",
       tradeMessages: [],
       activeTradeID: "",
@@ -311,13 +311,13 @@ class TradeContainer extends React.Component<props, state> {
     });
   };
 
-  groupByKey = (array: Array<any>, key: string) => {
+  groupByKey = (array: Array<any>, key: string): Record<string, any[]> => {
     return array.reduce((hash, obj) => {
       if (obj[key] === undefined) return hash;
       return Object.assign(hash, {
         [obj[key]]: (hash[obj[key]] || []).concat(obj),
       });
-    }, {});
+    }, {} as Record<string, any[]>);
   };
 
   render() {
@@ -470,7 +470,14 @@ class TradeContainer extends React.Component<props, state> {
   showTradeSummary = () => {
     let tradeBlock: Array<any> = [];
 
-    for (let key in this.state.filteredTradeList) {
+    // object key order follows TradeID insertion/numeric order, not date - sort explicitly so newest shows first
+    const sortedKeys = Object.keys(this.state.filteredTradeList).sort((a, b) => {
+      const dateA = new Date(this.state.filteredTradeList[a][0]?.TradeDate).getTime();
+      const dateB = new Date(this.state.filteredTradeList[b][0]?.TradeDate).getTime();
+      return dateB - dateA;
+    });
+
+    for (let key of sortedKeys) {
       let yourItems: Array<any> = [];
       let othersItems: Array<any> = [];
       let otherLabel: string = "";

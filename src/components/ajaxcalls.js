@@ -1,4 +1,4 @@
-export const serverpath = "https://gisgames.com/CardTemplateWork/";
+export const serverpath = "https://terrorcards.com/app_server/";
 
 export function prepData(pData) {
   let jsonstr = {};
