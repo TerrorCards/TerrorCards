@@ -747,6 +747,9 @@ class TradeContainer extends React.Component<props, state> {
                 Set: {card.SetName.replace(/_/g, " ")}
               </IonText>
             </IonCol>
+            <IonCol>
+              <IonText color="dark">Year: {card.CardYear}</IonText>
+            </IonCol>
           </IonRow>
         </IonGrid>
       );

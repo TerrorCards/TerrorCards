@@ -888,8 +888,9 @@ class StoreContainer extends React.Component<props, state> {
       }
       this.state.allCoinList.forEach((p: any) => {
         //alert(JSON.stringify(p));
-        if (p.title !== "") {
-          const pricing = p.offers[0].pricingPhases[0];
+        const pricing = p.offers?.[0]?.pricingPhases?.[0];
+        // a product missing offers/pricing must not crash the loop and blank out every button
+        if (p.title !== "" && pricing) {
           items.push(
             <IonCard key={p.title}>
               <IonCardHeader>
