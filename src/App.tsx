@@ -179,10 +179,21 @@ class App extends React.Component<props, state> {
       // No permission request or opt-in here - that's only triggered when the user
       // enables the toggle in ProfileManagerContainer, so the iOS prompt only shows in context.
       // Without this, notifications sent while this device's app is in the foreground are suppressed.
+      // Still, respect an explicit opt-out: without this check a foreground push would always
+      // display even after the user toggled notifications off.
       oneSignal.Notifications.addEventListener(
         "foregroundWillDisplay",
         (event: any) => {
-          event.getNotification().display();
+          oneSignal.User.pushSubscription
+            .getOptedInAsync()
+            .then((optedIn: boolean) => {
+              if (optedIn) {
+                event.getNotification().display();
+              }
+            })
+            .catch(() => {
+              event.getNotification().display();
+            });
         }
       );
     } catch (err) {

@@ -108,6 +108,10 @@ class ProfileManagerContainer extends React.Component<props, state> {
 
     toggleNotifications = (enabled: boolean) => {
         this.setState({ notificationsEnabled: enabled });
+        // Persisted server-side because our push sends target devices directly by external ID,
+        // which reaches a device even when OneSignal's local opt-out hasn't propagated - the
+        // server checks this flag before sending to actually honor the toggle.
+        callServer("setNotificationPreference", { enabled: enabled }, this.props.user.ID);
         if (!Capacitor.isNativePlatform()) {
             return;
         }

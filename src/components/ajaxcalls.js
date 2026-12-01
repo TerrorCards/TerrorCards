@@ -812,6 +812,22 @@ export function callServer(pTask, pData, pUserId) {
 
       break;
     }
+    case "setNotificationPreference": {
+      jsonstr = prepData(pData);
+      formData = new FormData();
+      formData.append("uUserId", pUserId);
+      formData.append("uContent", jsonstr);
+      test = fetch(
+        serverpath +
+          "setNotificationPreference.php?" +
+          new URLSearchParams({
+            uUserId: pUserId,
+            uContent: jsonstr,
+          })
+      );
+
+      break;
+    }
     case "changeWallet": {
       jsonstr = prepData(pData);
       formData = new FormData();
