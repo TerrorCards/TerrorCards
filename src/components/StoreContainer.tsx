@@ -302,7 +302,7 @@ class StoreContainer extends React.Component<props, state> {
         }
       })
       .approved((p: any) => {
-        //alert("IAP: purchase approved, verifying receipt...");
+        alert("IAP: purchase approved, verifying receipt...");
         p.verify();
       })
       // NOTE: this plugin version (cordova-plugin-purchase 13.x) has no `.cancelled()` chain
@@ -310,13 +310,14 @@ class StoreContainer extends React.Component<props, state> {
       // payment sheets are silently swallowed internally, so they can't be detected here.
       .unverified((p: any) => {
         // receipt failed native verification - also never reaches verified(), same UI-stuck risk
-        //alert("IAP: purchase failed verification, leaving unfinished");
+        alert("IAP: purchase failed verification, leaving unfinished");
         if (inAppControl === 1) {
           inAppControl = 0;
           resetPendingCoinPurchaseUI();
         }
       })
       .verified((p: any) => {
+        alert("IAP: verified callback fired");
         // isActivePurchase tracks whether *this* JS session initiated the purchase, so we know
         // whether to drive the confirmation UI. It must never gate whether we credit the
         // account -- the store can replay an approved-but-unfinished transaction (app restart,
@@ -335,10 +336,10 @@ class StoreContainer extends React.Component<props, state> {
           ...(p?.sourceReceipt?.transactions || []).flatMap((tran: any) => (tran?.products || []).map((prod: any) => prod?.id)),
         ];
         */
-        //alert("IAP: verified fired - productId=" + productId + " value=" + value + " candidates=" + JSON.stringify(rawCandidates));
+        alert("IAP: verified fired - productId=" + productId + " value=" + value);
 
         if (!productId || value === 0) {
-          //alert("IAP: unrecognized product, leaving transaction unfinished for retry");
+          alert("IAP: unrecognized product, leaving transaction unfinished for retry");
           //console.log("Unrecognized IAP product on verified transaction, leaving unfinished for retry", p);
           if (isActivePurchase) {
             resetPendingCoinPurchaseUI();
@@ -348,16 +349,15 @@ class StoreContainer extends React.Component<props, state> {
 
         const purchaseId = this.extractVerifiedPurchaseId(p, productId);
         //const transIds = (p?.sourceReceipt?.transactions || []).map((tran: any) => tran?.transactionId);
-        //alert(
-        //  "IAP: resolved purchaseId=" + purchaseId +
-        //  " (p.transactionId=" + p?.transactionId +
-        //  ", p.purchaseId=" + p?.purchaseId +
-        //  ", receipt transactionIds=" + JSON.stringify(transIds) +
-        //  ", p.purchaseDate=" + p?.purchaseDate +
-        //  ", p.transactionDate=" + p?.transactionDate + ")"
-        //);
+        alert(
+          "IAP: resolved purchaseId=" + purchaseId +
+          " (p.transactionId=" + p?.transactionId +
+          ", p.purchaseId=" + p?.purchaseId +
+          ", p.purchaseDate=" + p?.purchaseDate +
+          ", p.transactionDate=" + p?.transactionDate + ")"
+        );
         if (purchaseId && processedPurchaseIds.has(purchaseId)) {
-          //alert("IAP: transaction already credited earlier, just finishing - " + purchaseId);
+          alert("IAP: transaction already credited earlier, just finishing - " + purchaseId);
           p.finish();
           return;
         }
@@ -368,11 +368,11 @@ class StoreContainer extends React.Component<props, state> {
         // the check above and both credit the account.
         if (purchaseId) processedPurchaseIds.add(purchaseId);
 
-        //alert("IAP: calling server to credit " + value + " (purchaseId " + purchaseId + ")");
+        alert("IAP: calling server to credit " + value + " (purchaseId " + purchaseId + ")");
         callServer("updateCredit", { credit: value }, activeInstance?.props.user.ID)
           ?.then((resp: any) => resp.json())
           .then((json: any) => {
-            //alert("IAP: server responded - " + JSON.stringify(json));
+            alert("IAP: server responded - " + JSON.stringify(json));
             if (json?.Status !== "Success") {
               throw new Error("Server rejected credit update: " + JSON.stringify(json));
             }
@@ -395,7 +395,7 @@ class StoreContainer extends React.Component<props, state> {
             }
           })
           .catch((err: any) => {
-            //alert("IAP: credit update failed, purchase left unfinished - " + (err?.message || err));
+            alert("IAP: credit update failed, purchase left unfinished - " + (err?.message || err));
             console.log(err);
             // the server call failed, so undo the synchronous mark above - allow a retry/replay to credit it
             if (purchaseId) processedPurchaseIds.delete(purchaseId);
@@ -441,8 +441,9 @@ class StoreContainer extends React.Component<props, state> {
 
       const loadedInAppItems = await callServer("loadInAppItems", "", this.props.user.ID)?.then((resp) => resp.json());
 
+      alert("DEBUG: loadInAppItems database query returned - " + JSON.stringify(loadedInAppItems));
       if (!loadedInAppItems || loadedInAppItems.length === 0) {
-        //alert("IAP: no in-app items loaded from server, store will not initialize");
+        alert("IAP: no in-app items loaded from server, store will not initialize");
         iapInitializing = false;
         return;
       }
@@ -463,7 +464,7 @@ class StoreContainer extends React.Component<props, state> {
       store.ready(() => {
         iapStoreInitialized = true;
         iapInitializing = false;
-        //alert("IAP: store ready, product count = " + store.products.length);
+        alert("IAP: store ready, product count = " + store.products.length);
         this.setState(
           {
             allCoinList: store.products,
@@ -475,7 +476,7 @@ class StoreContainer extends React.Component<props, state> {
         );
       });
     } catch (err) {
-      //alert("IAP: store initialization threw an error - " + err);
+      alert("IAP: store initialization threw an error - " + err);
       console.log(err);
       iapInitializing = false;
     }
@@ -492,12 +493,13 @@ class StoreContainer extends React.Component<props, state> {
   ionViewDidLeave() {}
 
   pullPacks = () => {
+    alert("DEBUG: pullPacks called");
     callServer("packs", "", this.props.user.ID)
       ?.then((resp) => {
         return resp.json();
       })
       .then((json) => {
-        //console.log(json);
+        alert("DEBUG: packs database query returned - " + JSON.stringify(json));
         if (json.length > 0) {
           this.setState({ allItemsList: json }, () => {
             this.refreshAllPackHitIndicators(json);
@@ -512,6 +514,7 @@ class StoreContainer extends React.Component<props, state> {
         }
       })
       .catch((err: any) => {
+        alert("DEBUG: packs database query failed - " + (err?.message || err));
         console.log(err);
       });
   };
@@ -876,6 +879,7 @@ class StoreContainer extends React.Component<props, state> {
   };
 
   renderCoinsList = () => {
+    alert("DEBUG: renderCoinsList called - allCoinList length = " + this.state.allCoinList.length);
     let items: Array<any> = [];
     if (this.state.allCoinList.length > 0) {
       if (this.state.isIAPActiveBuy) {
@@ -887,7 +891,7 @@ class StoreContainer extends React.Component<props, state> {
         );
       }
       this.state.allCoinList.forEach((p: any) => {
-        //alert(JSON.stringify(p));
+        alert("DEBUG: Processing coin product - " + JSON.stringify(p));
         const pricing = p.offers?.[0]?.pricingPhases?.[0];
         // a product missing offers/pricing must not crash the loop and blank out every button
         if (p.title !== "" && pricing) {
@@ -912,7 +916,7 @@ class StoreContainer extends React.Component<props, state> {
                             disabled={this.state.isIAPActiveBuy}
                             onClick={() => {
                               if (!this.acquireCoinPurchaseLock()) return;
-                              //alert("IAP: coin purchase tapped - " + p.id);
+                              alert("IAP: coin purchase tapped - " + p.id);
                               this.setState({
                                 showConfirmPurchase: true,
                                 targetItem: p,
@@ -920,7 +924,7 @@ class StoreContainer extends React.Component<props, state> {
                                 isIAPActiveBuy: true,
                               });
 
-                              //alert(JSON.stringify(p));
+                              alert(JSON.stringify(p));
                               //this.canBuyCoins(p.ID);
                             }}
                           >
@@ -1286,34 +1290,26 @@ class StoreContainer extends React.Component<props, state> {
   */
 
   canBuyCoins = () => {
-    /*
-    const product = store.get(
-      this.state.targetItem.id,
-      this.deviceInfo.platform
-    );
-    alert("product");
-    alert(JSON.stringify(product));
-    const offer = product?.getOffer();
-    alert("offer");
-    alert(JSON.stringify(offer));
-    if (offer) offer.order();
-    */
+    alert("DEBUG: canBuyCoins called");
+    alert("DEBUG: targetItem = " + JSON.stringify(this.state.targetItem));
+    alert("DEBUG: allCoinList = " + JSON.stringify(this.state.allCoinList));
+    
     const foundProduct = this.state.allCoinList.filter((coins) => {
       return coins.id === this.state.targetItem.id;
     });
-    //alert("IAP: canBuyCoins - matched " + foundProduct.length + " product(s) for " + this.state.targetItem.id);
+    alert("IAP: canBuyCoins - matched " + foundProduct.length + " product(s) for " + this.state.targetItem.id);
     if (foundProduct.length > 0) {
       const offer = foundProduct[0].getOffer();
       if (!offer) {
-        //alert("IAP: no offer available for this product, cannot order");
+        alert("IAP: no offer available for this product, cannot order");
       }
       inAppControl = 1;
       if (offer) {
-        //alert("IAP: submitting order to store...");
+        alert("IAP: submitting order to store...");
         offer.order();
       }
     } else {
-      //alert("IAP: no matching product found, purchase cannot start");
+      alert("IAP: no matching product found, purchase cannot start");
       console.log("IAP: no matching product found, purchase cannot start");
     }
   };
