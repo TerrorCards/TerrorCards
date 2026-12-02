@@ -1,4 +1,4 @@
-export const serverpath = "https://gisgames.com/CardTemplateWork/";
+export const serverpath = "https://terrorcards.com/app_server/";
 
 export function prepData(pData) {
   let jsonstr = {};
@@ -804,6 +804,22 @@ export function callServer(pTask, pData, pUserId) {
       test = fetch(
         serverpath +
           "changePassword.php?" +
+          new URLSearchParams({
+            uUserId: pUserId,
+            uContent: jsonstr,
+          })
+      );
+
+      break;
+    }
+    case "setNotificationPreference": {
+      jsonstr = prepData(pData);
+      formData = new FormData();
+      formData.append("uUserId", pUserId);
+      formData.append("uContent", jsonstr);
+      test = fetch(
+        serverpath +
+          "setNotificationPreference.php?" +
           new URLSearchParams({
             uUserId: pUserId,
             uContent: jsonstr,
